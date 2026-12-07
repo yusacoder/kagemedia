@@ -126,13 +126,11 @@ async function renderSponsors() {
     const logoUrl = safeUrl(item.logo);
     if (logoUrl) {
       const img = document.createElement("img");
-      img.alt = "";
-      img.loading = "lazy";
-      img.hidden = true;
-      img.addEventListener("load", () => { img.hidden = false; initial.hidden = true; });
+        img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("load", () => { initial.hidden = true; });
       img.addEventListener("error", () => img.remove(), { once: true });
       img.src = logoUrl;
-      logo.append(img);
     }
 
     const details = document.createElement("span");

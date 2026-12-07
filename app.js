@@ -4,9 +4,17 @@ const defaults = {
   profile: { name: "KAGE MEDIA", username: "", avatar: "", avatarFallback: "K", verified: false, description: "" },
   background: { image: "", blur: 0, darkness: 70, saturation: 0, zoom: 1, positionX: 50, positionY: 50, fixed: true },
   theme: { background: "#080808", surface: "#111111", text: "#FFFFFF", muted: "#A0A0A0", accent: "#D5C6A0", border: "rgba(255,255,255,.12)" },
-  navigation: { home: "Ana Sayfa", accounts: "Hesaplar", accountsEyebrow: "BAĞLANTILAR", accountsTitle: "Bizi takip edin", accountsDescription: "KAGE MEDIA dünyasına ait tüm bağlantılar tek bir yerde." },
+  navigation: { home: "Ana Sayfa", accounts: "Hesaplar", sponsors: "Sponsorlar", accountsEyebrow: "BAĞLANTILAR", accountsTitle: "Bizi takip edin", accountsDescription: "KAGE MEDIA dünyasına ait tüm bağlantılar tek bir yerde." },
   home: { discoverText: "Tüm bağlantıları keşfetmek için Hesaplar sayfasını ziyaret edin.", discoverLabel: "Hesapları görüntüle" },
   accounts: [], emptyAccountsText: "Bağlantılar yakında burada olacak.", footer: { copyright: "© {year} KAGE MEDIA. Tüm hakları saklıdır.", poweredBy: "Powered by", poweredByName: "www.eternalproduction.net", poweredByUrl: "https://www.eternalproduction.net" }
+};
+
+const sponsorDefaults = {
+  eyebrow: "DESTEKÇİLER",
+  title: "Sponsorlarımız",
+  description: "KAGE MEDIA'ya destek olan değerli markalar ve toplulukları.",
+  emptyText: "Sponsorlar yakında burada olacak.",
+  sponsors: []
 };
 
 const merge = (base, value) => {
@@ -32,6 +40,7 @@ const iconShapes = {
   link: '<path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V10Z"/>',
   accounts: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  sponsors: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
   check: '<path d="m5 12 4 4L19 6"/>'
 };
@@ -79,6 +88,68 @@ function renderAccounts(data) {
   }
 }
 
+async function renderSponsors() {
+  const list = document.querySelector(".sponsor-list");
+  if (!list) return; // Sponsor bölümü olmayan sayfalarda hiçbir şey yapma.
+  const empty = document.querySelector(".sponsors-empty");
+  let raw = {};
+  try {
+    const response = await fetch(new URL("sponsor.json", import.meta.url), { cache: "no-store" });
+    if (!response.ok) throw new Error("sponsor.json unavailable");
+    raw = await response.json();
+  } catch (error) { console.error("sponsor.json yüklenemedi; varsayılanlar kullanılıyor.", error); }
+  const data = merge(sponsorDefaults, raw);
+  setText(".sponsors-kicker", data.eyebrow);
+  setText(".sponsors-title", data.title);
+  setText(".sponsors-description", data.description);
+
+  const sponsors = (Array.isArray(data.sponsors) ? data.sponsors : [])
+    .filter((item) => item && item.enabled !== false && String(item.name || "").trim())
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  list.replaceChildren();
+  empty.hidden = sponsors.length > 0;
+  empty.textContent = data.emptyText;
+
+  for (const item of sponsors) {
+    const name = String(item.name).trim();
+    const url = safeUrl(item.url);
+    const card = document.createElement(url ? "a" : "div");
+    card.className = "sponsor-card";
+    if (url) { card.href = url; card.target = "_blank"; card.rel = "noopener noreferrer"; card.setAttribute("aria-label", name); }
+
+    const logo = document.createElement("span");
+    logo.className = "sponsor-logo";
+    const initial = document.createElement("span");
+    initial.className = "sponsor-initial";
+    initial.textContent = name.slice(0, 1).toUpperCase();
+    logo.append(initial);
+    const logoUrl = safeUrl(item.logo);
+    if (logoUrl) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.hidden = true;
+      img.addEventListener("load", () => { img.hidden = false; initial.hidden = true; });
+      img.addEventListener("error", () => img.remove(), { once: true });
+      img.src = logoUrl;
+      logo.append(img);
+    }
+
+    const details = document.createElement("span");
+    details.className = "sponsor-details";
+    const title = document.createElement("span");
+    title.className = "sponsor-name";
+    title.textContent = name;
+    details.append(title);
+    const text = String(item.description || "").trim();
+    if (text) { const desc = document.createElement("span"); desc.className = "sponsor-description"; desc.textContent = text; details.append(desc); }
+
+    card.append(logo, details);
+    if (url) { const arrow = document.createElement("span"); arrow.className = "account-arrow"; arrow.innerHTML = svgIcon("arrow"); card.append(arrow); }
+    list.append(card);
+  }
+}
+
 async function init() {
   let raw;
   try { const response = await fetch(new URL("data.json", import.meta.url), { cache: "no-store" }); if (!response.ok) throw new Error("data.json unavailable"); raw = await response.json(); }
@@ -120,16 +191,20 @@ async function init() {
   avatar.addEventListener("error", () => { avatar.hidden = true; }, { once: true });
   setText(".nav-home", data.navigation.home);
   setText(".nav-accounts", data.navigation.accounts);
+  setText(".nav-sponsors", data.navigation.sponsors);
   document.querySelector(".home-icon").innerHTML = svgIcon("home");
   document.querySelector(".accounts-icon").innerHTML = svgIcon("accounts");
+  document.querySelector(".sponsors-icon").innerHTML = svgIcon("sponsors");
   document.querySelector(".arrow-icon").innerHTML = svgIcon("arrow");
   setText(".accounts-kicker", data.navigation.accountsEyebrow);
   setText(".accounts-title", data.navigation.accountsTitle);
   setText(".accounts-description", data.navigation.accountsDescription);
   const homeUrl = new URL("./", import.meta.url).href;
   const accountsUrl = new URL("hesaplar/", import.meta.url).href;
+  const sponsorsUrl = new URL("sponsorlar/", import.meta.url).href;
   document.querySelectorAll(".home-route").forEach((link) => { link.href = homeUrl; });
   document.querySelectorAll(".accounts-route").forEach((link) => { link.href = accountsUrl; });
+  document.querySelectorAll(".sponsors-route").forEach((link) => { link.href = sponsorsUrl; });
   document.querySelector(".wordmark-symbol").closest("a").setAttribute("aria-label", data.navigation.home);
   document.querySelector(".discover-link").setAttribute("aria-label", data.home.discoverLabel);
   const year = String(data.site.year || new Date().getFullYear());
@@ -142,18 +217,19 @@ async function init() {
   document.querySelector(".powered-label").hidden = !data.footer.poweredBy;
   renderAccounts(data);
   // Hangi sayfanın açık olduğunu adrese değil, HTML'de gizli olmayan bölüme göre belirle.
-  showView(document.querySelector("#accounts-view[hidden]") ? "home" : "accounts");
+  showView(document.querySelector(".view:not([hidden])")?.dataset.view || "home");
+  renderSponsors();
 }
 
 function showView(name) {
-  const safeName = name === "accounts" ? "accounts" : "home";
+  const safeName = ["accounts", "sponsors"].includes(name) ? name : "home";
   document.querySelectorAll(".view").forEach((view) => {
     const active = view.dataset.view === safeName;
     view.hidden = !active;
     view.classList.toggle("is-active", active);
   });
   document.querySelectorAll(".nav-item").forEach((link) => {
-    const active = link.classList.contains(safeName === "accounts" ? "accounts-route" : "home-route");
+    const active = link.classList.contains(`${safeName}-route`);
     link.classList.toggle("is-selected", active);
     if (active) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });

@@ -1,0 +1,17 @@
+{
+  "eyebrow": "DESTEKÇİLER",
+  "title": "Sponsorlarımız",
+  "description": "KAGE MEDIA'ya destek olan değerli markalar ve toplulukları.",
+  "emptyText": "Sponsorlar yakında burada olacak.",
+  "sponsors": [
+    {
+      "id": "ornek",
+      "name": "Örnek Sponsor",
+      "logo": "assets/sponsors/ornek.png",
+      "description": "Sponsor hakkında kısa açıklama buraya yazılır.",
+      "url": "https://example.com",
+      "order": 1,
+      "enabled": false
+    }
+  ]
+}

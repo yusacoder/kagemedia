@@ -5,13 +5,13 @@
   "emptyText": "Sponsorlar yakında burada olacak.",
   "sponsors": [
     {
-      "id": "ornek",
-      "name": "Örnek Sponsor",
-      "logo": "assets/sponsors/ornek.png",
+      "id": "Rota Anime",
+      "name": "ROTA ANİME",
+      "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCfxm4IHADpkyt8q3yU4WRTuLZPYuUk11kaXVs_056yQ&s=10",
       "description": "Sponsor hakkında kısa açıklama buraya yazılır.",
-      "url": "https://example.com",
+      "url": "https://rotaani.me",
       "order": 1,
-      "enabled": false
+      "enabled": true
     }
   ]
 }

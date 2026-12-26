@@ -150,10 +150,25 @@ async function renderSponsors() {
 }
 
 async function init() {
+  const approved = window.EternalCMS.read(); // Fetch concurrently; never block the original theme.
   let raw;
   try { const response = await fetch(new URL("data.json", import.meta.url), { cache: "no-store" }); if (!response.ok) throw new Error("data.json unavailable"); raw = await response.json(); }
   catch (error) { console.error("KAGE MEDIA settings could not be loaded; using safe defaults.", error); raw = {}; }
-  const data = window.EternalCMS.applyCosplay(merge(defaults, raw), await window.EternalCMS.read());
+  const data = merge(defaults, raw);
+  renderData(data, true);
+  // Preserve the current route and independent sponsor request; update only on real override.
+  showView(document.querySelector(".view:not([hidden])")?.dataset.view || "home");
+  renderSponsors();
+  const revision = await approved;
+  if (revision?.overrides.length) {
+    const before = JSON.stringify(data);
+    const oldAccounts = JSON.stringify(data.accounts);
+    window.EternalCMS.applyCosplay(data, revision);
+    if (JSON.stringify(data) !== before) renderData(data, JSON.stringify(data.accounts) !== oldAccounts);
+  }
+}
+
+function renderData(data, updateAccounts) {
   document.documentElement.lang = data.site.locale || "tr";
   document.title = data.site.title || data.site.name;
   document.querySelector('meta[name="description"]').content = data.site.description;
@@ -185,9 +200,12 @@ async function init() {
   const avatar = document.querySelector(".avatar");
   document.querySelector(".avatar-fallback").textContent = data.profile.avatarFallback || data.profile.name?.slice(0, 1) || "K";
   const avatarUrl = safeUrl(data.profile.avatar);
-  avatar.src = avatarUrl;
-  avatar.hidden = !avatarUrl;
-  avatar.addEventListener("error", () => { avatar.hidden = true; }, { once: true });
+  // Do not restart a healthy original image on text-only changes or stack error handlers.
+  avatar.onerror = () => { avatar.hidden = true; };
+  if (avatar.getAttribute("src") !== avatarUrl) {
+    avatar.hidden = !avatarUrl;
+    avatar.src = avatarUrl;
+  }
   setText(".nav-home", data.navigation.home);
   setText(".nav-accounts", data.navigation.accounts);
   setText(".nav-sponsors", data.navigation.sponsors);
@@ -214,10 +232,7 @@ async function init() {
   if (poweredByUrl) poweredBy.href = poweredByUrl; else poweredBy.removeAttribute("href");
   poweredBy.hidden = !data.footer.poweredByName;
   document.querySelector(".powered-label").hidden = !data.footer.poweredBy;
-  renderAccounts(data);
-  // Hangi sayfanın açık olduğunu adrese değil, HTML'de gizli olmayan bölüme göre belirle.
-  showView(document.querySelector(".view:not([hidden])")?.dataset.view || "home");
-  renderSponsors();
+  if (updateAccounts) renderAccounts(data);
 }
 
 function showView(name) {
